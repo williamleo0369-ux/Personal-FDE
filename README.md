@@ -1,4 +1,4 @@
-# William Lee 李俊 · AI 数字化转型与 FDE
+# William Lee · AI 数字化转型与 FDE
 
 [中文作品集](https://williamleo0369-ux.github.io/Personal-FDE/?lang=zh) · [English portfolio](https://williamleo0369-ux.github.io/Personal-FDE/?lang=en) · [企业 AI 转型评估](https://williamleo0369-ux.github.io/Personal-FDE/?lang=zh#assess) · [AI assessment](https://williamleo0369-ux.github.io/Personal-FDE/?lang=en#assess)
 
