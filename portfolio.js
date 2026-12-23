@@ -215,7 +215,7 @@ archiveToggle.addEventListener('click',()=>{
 });
 
 function applyLanguage() {
-  document.title=t('William Lee · 李俊 — AI 数字化转型与 FDE','William Lee · AI Transformation & FDE');
+  document.title=t('William Lee — AI 数字化转型与 FDE','William Lee · AI Transformation & FDE');
   document.documentElement.lang=language==='zh'?'zh-CN':'en';
   document.querySelectorAll('[data-zh][data-en]').forEach(el=>el.textContent=el.dataset[language].replace(/\\n/g,'\n'));
   languageButton.textContent = language === 'zh' ? 'EN' : '中文';
@@ -227,7 +227,7 @@ function applyLanguage() {
   document.querySelector('.filter-bar').setAttribute('aria-label',t('作品分类','Archive categories'));
   document.querySelector('.rail').setAttribute('aria-label',t('内容交接流程','Editorial workflow'));
   document.querySelector('.contact-window').setAttribute('aria-label',t('发送邮件给 William','Email William'));
-  document.querySelector('.hero-portrait').alt='William Lee · 李俊';
+  document.querySelector('.hero-portrait').alt='William Lee';
   document.querySelector('.flight-stage').setAttribute('aria-label',t('飞越云间','Above the clouds'));
   document.querySelector('.flight-person img').alt=t('William 在云间飞行','William above the clouds');
   document.querySelectorAll('[data-route]').forEach(el=>el.href=el.dataset.route+'?lang='+language);
