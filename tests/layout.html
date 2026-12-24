@@ -20,7 +20,7 @@ async function openPage(name,lang,width,hash=''){
  await new Promise((ok,fail)=>{
    const timer=setTimeout(()=>fail(Error('timeout')),14000);
    frame.onload=()=>{clearTimeout(timer);ok()};
-   frame.src='../'+name+'.html?lang='+lang+(hash?'#'+hash:'');
+   frame.src='../'+name+'.html?v=5.1&lang='+lang+(hash?'#'+hash:'');
  });
  const doc=frame.contentDocument;
  await doc.fonts.ready;
@@ -68,6 +68,7 @@ $('#test').onclick=async()=>{
     check(q('.report4 h4').textContent.includes(lang==='zh'?'小范围':'limited'),'pilot');
    }else{
     check(q('.architecture')&&q('#sources .read'),'case evidence');
+    if(['research','reports','editorial'].includes(page))check(all('.pipeline li').length===4,'data flow');
     const option=(i)=>all('.sim-choice')[i].click();
     if(page==='editorial'){
      option(3);check(q('.sim-status'),'missing input');q('.sim-action').click();
