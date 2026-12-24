@@ -165,3 +165,16 @@ html:lang(zh) #approach h2{white-space:pre-line}
  .detail .header-right{gap:4px}
  .detail .copylink{padding-inline:8px}
 }
+/* Reserve the title area on compact portrait displays. */
+@media(max-width:420px) and (orientation:portrait) {
+ .hero-roles span:first-child{font-size:clamp(10px,3vw,12px);letter-spacing:0;line-height:1.35}
+}
+@media(max-width:600px) and (min-aspect-ratio: 8/15) and (orientation:portrait) {
+ .hero-person{height:70svh;bottom:0}
+ .hero-type{top:12%}
+}
+.architecture .pipeline{padding:18px 0;display:block}
+.pipeline ol{display:grid;grid-template-columns:repeat(4,1fr);list-style:none;padding:0;gap:12px;margin:16px 0 0;counter-reset:steps}
+.pipeline li{padding:14px 12px;background:#e4eff8;color:#124874;line-height:1.5;font-size:15px;counter-increment:steps}
+.pipeline li:before{content:counter(steps,decimal-leading-zero);display:block;font-size:13px;color:var(--ocean);margin-bottom:8px}
+@media(max-width:680px){.pipeline ol{grid-template-columns:1fr 1fr;gap:8px}.pipeline li{font-size:14px;overflow-wrap:anywhere}}
