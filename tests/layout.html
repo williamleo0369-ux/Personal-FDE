@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>William Lee · Layout checks</title>
+<style>
+body{margin:0 auto;padding:20px;max-width:1220px;font:16px/1.55 Arial,sans-serif;color:#123753;background:#f7f8f4}
+button,select{background:white;color:#075c9c;font:inherit;padding:9px;border:1px solid #a9c6de;margin:4px;border-radius:6px}
+button{background:#075c9c;color:white;cursor:pointer}#wrap{overflow:auto}iframe{display:block;border:0;background:#fff}pre{white-space:pre-wrap}h1{font-weight:500}
+</style></head><body><h1>William Lee · Responsive checks</h1>
+<p>仅在本地页面中测试，不提交数据。 / Browser-only layout and interaction checks.</p>
+<select aria-label="Viewport" id="width"><option>390</option><option>320</option><option>375</option><option>430</option><option>768</option><option>1180</option></select>
+<select aria-label="Language" id="lang"><option>zh</option><option>en</option></select>
+<select aria-label="Section" id="section"><option value="index">Home</option><option value="index#plan">90 days</option><option value="index#works">Cases</option><option value="index#assess">Assessment</option><option value="editorial#demo">Editorial</option><option value="lingorole#demo">Call</option><option value="reports#demo">Reports</option></select>
+<button id="view">预览 / Preview</button><button id="test">运行检查 / Run checks</button>
+<pre id="status" role="status"></pre><div id="wrap"><iframe title="Portfolio preview" height="844" width="390"></iframe></div>
+<script>
+const $=s=>document.querySelector(s), frame=$('iframe'), statusEl=$('#status');
+const pages=['index','editorial','lingorole','reports','flowpilot','moss','research','renovation','operations'];
+async function openPage(name,lang,width,hash=''){
+ frame.width=width;frame.height=width==320?568:844;
+ await new Promise((ok,fail)=>{
+   const timer=setTimeout(()=>fail(Error('timeout')),14000);
+   frame.onload=()=>{clearTimeout(timer);ok()};
+   frame.src='../'+name+'.html?lang='+lang+(hash?'#'+hash:'');
+ });
+ const doc=frame.contentDocument;
+ await doc.fonts.ready;
+ return doc;
+}
+function preview(){
+ const [name,hash]=$('#section').value.split('#');
+ return openPage(name,$('#lang').value,$('#width').value,hash);
+}
+$('#view').onclick=preview;
+$('#test').onclick=async()=>{
+ const errors=[]; let count=0;
+ document.querySelectorAll('select,button').forEach(e=>e.disabled=true);
+ for(const lang of ['zh','en']) for(const page of pages){
+  const tag=page+'/'+lang;
+  statusEl.textContent='Running '+tag+' · '+count+' checked\n'+errors.join('\n');
+  try{
+   const d=await openPage(page,lang,390);
+   const q=s=>d.querySelector(s), all=s=>[...d.querySelectorAll(s)];
+   const check=(v,n)=>{if(!v)throw Error(n)};
+   check(d.documentElement.lang.startsWith(lang),'language');
+   check(d.documentElement.classList.contains('active-js'),'initialization');
+   check(q('h1')?.textContent,'page title');
+   for(const w of [320,375,390,430,768,1180]){
+    frame.width=w;frame.getBoundingClientRect();const width=d.documentElement.clientWidth;
+    check(Math.abs(w-width)<=20,'viewport '+w+' actual '+width);
+    check(d.documentElement.scrollWidth<=width+2,'overflow at '+w+' ('+d.documentElement.scrollWidth+')');
+    const targets=all(page==='index'?'#header .essential,#header .contact-button,#header .language,.hero-bottom a':'header .back,header button,.jump a');
+    check(targets.every(e=>{const b=e.getBoundingClientRect();return b.width&&b.left>=-1&&b.right<=width+1}),'navigation at '+w);
+    count++;
+   }
+   frame.width=375;
+   if(page==='index'){
+    check(all('#lab-grid article').length===4,'lab');
+    check(all('.try-link').every(a=>a.hash==='#demo'&&a.search==='?lang='+lang),'demo links');
+    const choose=(a)=>{a.forEach((v,i)=>all('#assessment fieldset')[i].querySelectorAll('input')[v].click());q('#assessment .primary').click()};
+    choose([2,1,4]);choose([2,1,1]);choose([2,1,0]);
+    check(all('.dimensions dd').length===6&&all('.month li').length===3,'diagnosis');
+    check(q('.report-link').href.includes('operations.html'),'related case');
+    check(q('.report4 h4').textContent.includes(lang==='zh'?'一线':'staff'),'staff recommendation');
+    check(d.documentElement.scrollWidth<=d.documentElement.clientWidth+2,'report overflow');
+    q('.panel-head button').click();choose([3,0,2]);choose([2,2,2]);choose([0,0,0]);
+    check(q('.report4 h4').textContent.includes(lang==='zh'?'隔离':'protected'),'risk gate');
+    q('.panel-head button').click();choose([0,1,0]);choose([2,0,0]);choose([2,2,2]);
+    check(q('.report4 h4').textContent.includes(lang==='zh'?'小范围':'limited'),'pilot');
+   }else{
+    check(q('.architecture')&&q('#sources .read'),'case evidence');
+    const option=(i)=>all('.sim-choice')[i].click();
+    if(page==='editorial'){
+     option(3);check(q('.sim-status'),'missing input');q('.sim-action').click();
+     for(let n=0;n<3;n++)q('.sim-action').click();
+     check(q('.sim-status').textContent.includes(lang==='zh'?'等待':'Awaiting'),'approval');
+    }
+    if(page==='lingorole'){
+     option(0);check(!q('.sim-action'),'guarantee');option(1);q('.sim-action').click();
+     check(!q('.sim-action')&&q('.sim-status'),'confirmation');
+    }
+    if(page==='reports'){
+     option(3);option(4);check(q('.sim-status').textContent.includes(lang==='zh'?'拦截':'blocked'),'flag');
+     option(5);check(q('.sim-status').textContent.includes(lang==='zh'?'退回':'Returned'),'return');
+    }
+   }
+  }catch(e){errors.push(tag+' '+e.message)}
+ }
+ document.querySelectorAll('select,button').forEach(e=>e.disabled=false);
+ statusEl.textContent=(errors.length?'CHECK':'PASS')+' · '+count+' layout checks · '+errors.length+' issues\n'+errors.join('\n');
+ await preview();
+};
+preview();
+</script></body></html>

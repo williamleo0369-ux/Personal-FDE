@@ -21,7 +21,7 @@ const filters=[
  ['先与一线共同设计','Co-design with staff first','员工担心被替代。先约定节省的时间用于什么、纠错如何计入贡献、谁有权拒绝建议，再征集自愿参与者。','Agree on how to use saved time, credit corrections and protect the right to decline a suggestion. Then invite volunteers.'],
  ['优先试规则自动化','Test rules first','若字段与流转条件固定，先试表单校验、映射或通知规则。只把格式不一、确实需要语义理解的例外留给 AI。','Try validation, field mapping or notifications when the rules are stable. Reserve AI for exceptions that need language understanding.'],
  ['先建立核对样本','Build a reference set','请业务人员标注一组输入与期望输出，单列例外情况。先证明结果可以核对，再接入模型。','Have domain experts pair inputs with expected outputs and flag exceptions. Make the results verifiable before connecting a model.'],
- ['先做离线对照','Run a side-by-side test','先用历史授权样本，对照人工流程和辅助流程。保留人工审批，不写回业务系统。','Compare manual and assisted work on approved past samples. Keep human approval and disable writes to business systems.'],
+ ['先做离线对照','Run a side-by-side test','用合成样本或获准使用的历史样本，对照人工流程和辅助流程。保留人工审批，不写回业务系统。','Compare manual and assisted work on synthetic or approved historical samples. Keep human approval and disable writes to business systems.'],
  ['适合小范围 AI 试点','Try a limited AI pilot','已具备核对样本、共同目标和自愿参与者。先限定在一个可撤销的环节，让使用者复核每次输出。','Reference samples, aligned goals and volunteers are available. Start with one reversible task and let staff review every output.']
 ];
 const useCases=[
@@ -45,7 +45,7 @@ function recommend([sector,size,pain,value,systems,risk,data,teams,staff]){
  if(risk||systems||teams===1||staff===1||sector===3||sector===4)return 8;
  return 9;
 }
-const rules='按顺序判断，遇到首个满足的条件就给出优先建议。高风险或核心写入先隔离，数据未明确先授权，责任不清先指定负责人。影响未知先测量，偶发问题先用清单。员工担忧先共创，重复录入和交接先试规则，缺少核对样本先整理。涉及客户承诺、跨系统、医疗或金融，或团队尚未充分准备时，先离线对照。其余情形才建议有限试点。规模只决定协作范围。|The first matching rule sets the recommendation. Isolate high-risk work or core writes. Clarify access, then ownership. Measure unknown impact or use a checklist for occasional issues. Address staff concerns before testing rules for duplicate entry and handoffs. Build missing reference samples. Use offline comparisons for customer commitments, multiple systems, healthcare, finance or partial team readiness. Otherwise try a limited pilot. Size sets the scope only.';
+const rules='六个维度分别展示，首要行动按顺序判断，遇到首个满足的条件就给出优先建议。高风险或核心写入先隔离，数据未明确先授权，责任不清先指定负责人。影响未知先测量，偶发问题先用清单。员工担忧先共创，重复录入和交接先试规则，缺少核对样本先整理。涉及客户承诺、跨系统、医疗或金融，或团队尚未充分准备时，先离线对照。其余情形才建议有限试点。规模只决定协作范围。|All six dimensions appear in the report. The first matching rule sets the recommendation. Isolate high-risk work or core writes. Clarify access, then ownership. Measure unknown impact or use a checklist for occasional issues. Address staff concerns before testing rules for duplicate entry and handoffs. Build missing reference samples. Use offline comparisons for customer commitments, multiple systems, healthcare, finance or partial team readiness. Otherwise try a limited pilot. Size sets the scope only.';
 let step=0,answers=[],en=0;
 function tr(s){return s.split('|')[en]}
 function el(parent,type,cls,str){
@@ -65,7 +65,7 @@ function render(lang){
  const root=document.getElementById('assessment');
  root.replaceChildren();
  const head=el(root,'div','panel-head');
- const label=el(head,'h3','',tr(pages[step]||'优先建议|Recommendation'));label.tabIndex=-1;
+ const label=el(head,'h3','',tr(pages[step]||'转型诊断|Readiness review'));label.tabIndex=-1;
  if(step<3){
   el(head,'span','step-id',(step+1)+' / 3');
   const progress=el(root,'progress','');progress.max=3;progress.value=step+1;progress.setAttribute('aria-label',tr('评估进度|Progress'));
@@ -84,7 +84,7 @@ function render(lang){
   const warn=el(root,'p','warn');warn.setAttribute('role','alert');
   const feet=el(root,'div','panel-foot');
   if(step)action(feet,'subtle','上一步|Back',()=>move(step-1));
-  action(feet,'primary',step===2?'查看评估建议|See recommendation':'下一步|Continue',()=>{
+  action(feet,'primary',step===2?'生成诊断报告|View report':'下一步|Continue',()=>{
    const missing=fields.find(f=>!f.querySelector(':checked'));
    if(missing){warn.textContent=tr('请选择一项|Select an option for')+' · '+missing.querySelector('legend').textContent;missing.classList.add('missing');missing.querySelector('input').focus();return}
    move(step+1)
@@ -97,28 +97,75 @@ function render(lang){
   el(report,'p','blue-note',[s,n,p].map((x,j)=>tr(questions[j][x+1])).join(' · '));
   el(report,'h4','',rule[en]);el(report,'p','',rule[2+en]);
   function row(title,body){el(report,'h5','',title);el(report,'p','',body)}
-  row(tr('优先场景|First use case')+' · '+tr(task[0]),tr(task[1]));
-  row(tr('演练范围|Scope'),tr(sectors[s])+' '+tr(scope[n]));
-  const issues=[
-   ['先明确授权，使用虚构样例。|Clarify access and use fictional data.','先整理标注样本。|Label approved examples.','使用已核对样本。|Use verified samples.'][d],
-   ['指派业务负责人。|Assign a business owner.','让上下游共同约定验收目标。|Agree on acceptance with the next team.','按共同目标验收。|Check the shared goal.'][t],
-   ['明确岗位边界，认可纠错贡献。|Agree on job boundaries and credit corrections.','让员工先观察并保留退出权。|Let staff observe and opt out.','邀请志愿者参与复盘。|Include volunteers in the review.'][a]
+  const strict=pick===0||s===3||s===4;
+  const underReview=strict||!d||!t||!a||v<2;
+  const leads=[
+   '客户服务与履约|Customer service and delivery','运营与系统管理员|Operations and system administration',
+   '业务复核与数据管理|Review and data management','业务专家与培训|Subject experts and training',
+   '流程发起部门与下游执行团队|Requesting and receiving teams'
   ];
-  if(pick===0||s===3||s===4)issues[0]='本次只用合成数据验证字段和流程。|Use synthetic inputs only for this exercise.';
-  if(i===1&&pick!==0&&s!==3&&s!==4&&d>0)issues.push('先用导出副本，避免直接集成。|Use exports before direct integration.');
-  if(r===1)issues.push('对外承诺须经授权人审核。|An authorized person must review commitments.');
-  row(tr('阻力与应对|Readiness and safeguards'),issues.map(tr).join(' '));
-  row(tr('验证与停止条件|Measures and stop conditions'),tr(task[2])+tr('。对照同类任务的全流程成本，质量下降或发生越权操作时暂停。|. Compare end-to-end costs on similar tasks. Pause if quality falls or an unauthorized action occurs.'));
-  const link=el(root,'a','read',tr('查看相关案例|Read a related case'));link.href=task[3]+'.html?lang='+lang;link.target='_blank';link.rel='noopener';
-  const feet=el(root,'div','panel-foot');
+  const examples=[
+   'LingoRole 展示回复草稿与承诺权限的区别，适合讨论客户响应速度与准确性。|LingoRole shows how to draft faster replies while keeping approval for commitments with the right person.',
+   '飞书内容流程用同一条选题串联多张表，可借鉴如何沿用字段、减少重复录入。|The Feishu editorial case follows a brief across stages. Use it to discuss which fields to reuse.',
+   '健康报告用合成样本演示字段回查，可类比合同、订单与台账的数字复核。|The synthetic report shows source checks that also apply to contract, order and ledger values.',
+   '投研看板讨论来源追溯。知识库同样需要让新同事回查原始依据。|Research summaries and onboarding guides both need a clear path to the source.',
+   '会议改期和生产排期变更都要更新版本、找到接收人并确认执行。这里借用会议案例讨论交接机制。|Event changes and production rescheduling share a need for version control, named recipients and acknowledgment. The event case illustrates that handoff.'
+  ];
+  const material=strict||!d?'只用合成样本，禁止上传业务资料。|Use synthetic samples only. Keep business data out.':d===1?'整理已授权样本，标注正确结果。|Label expected results on approved examples.':'准备已核对样本和人工流程记录。|Bring verified examples and a manual baseline.';
+  row(tr('优先场景|Priority')+' · '+tr(task[0]),tr(task[1]));
+  row(tr('建议牵头与协作|Suggested owners'),tr(leads[p])+' · '+tr(scope[n]));
+  const axis=el(report,'dl','dimensions');
+  function dimension(title,idx,options){
+    el(axis,'dt','',tr(title));
+    const line=el(axis,'dd','');
+    el(line,'b','',tr(questions[idx][answers[idx]+1]));
+    el(line,'span','',tr(options[answers[idx]]));
+  }
+  dimension('业务影响|Business impact',3,['先测量频次和返工时间。|Measure frequency and rework first.','先改善清单。|Improve the checklist first.','核算整个交接的延误成本。|Estimate delay costs across the handoff.']);
+  dimension('系统范围|Systems',4,['先在副本上演练。|Rehearse on a copy.','先做字段映射，暂不直连。|Map fields before connecting systems.','隔离写入权限，只做离线演练。|Block writes and rehearse offline.']);
+  dimension('责任风险|Risk',5,['保留人工撤回入口。|Keep a manual undo path.','承诺由授权人审核。|Require approval for commitments.','隔离数据与决策权限。|Isolate data and decision rights.']);
+  dimension('数据条件|Data',6,['盘点来源，确认用途与权限。|Check sources and usage rights.','补充例外与正确答案。|Label exceptions and expected outputs.','检查样本是否覆盖例外。|Check exception coverage.']);
+  dimension('部门协作|Alignment',7,['先指定验收人。|Name an acceptance owner.','商定上下游的共同指标。|Agree on a shared measure.','共同复盘偏差与收益归属。|Review exceptions and who benefits.']);
+  dimension('员工认同|Adoption',8,['保留拒绝权，认可纠错贡献。|Protect opt-outs and credit corrections.','允许旁观，收集疑虑。|Let staff observe and raise concerns.','邀请一线参与验收。|Include staff in acceptance.']);
+  row(tr('所需资源与范围|Scope and resources'),tr(sectors[s])+' '+tr(material));
+  row(tr('暂缓事项|Hold off on'),tr(underReview?'暂不接入生产系统，不自动执行，先处理风险和准备条件。|Keep production disconnected. Resolve readiness and risk issues before automating.':pick===6?'先验证固定规则，不急于引入模型。|Test deterministic rules before adding a model.':'保留人工审批，暂不写回业务系统或扩大范围。|Keep human approval. Defer system writes and expansion.'));
+  row(tr('验收与停止条件|Measures and stop conditions'),tr(task[2])+tr('。对照同类任务的全流程成本。质量下降或发生越权操作立即暂停。|. Compare end-to-end costs for similar work. Pause if quality falls or authority is exceeded.'));
+  el(report,'h5','',tr('前 30 天行动计划|First 30 days'));
+  const actions=el(report,'ol','month');
+  el(actions,'li','',tr('第 1–7 天 · |Days 1–7 · ')+tr(sectors[s])+' '+tr(strict||!d?'仅画出模拟流程，核对权限与责任人。|Map a fictional workflow and verify access and ownership.':'记录交接次数、等待和返工，确认负责人。|Record handoffs, waiting and rework. Confirm ownership.'));
+  const next=[
+   '用合成样本演练拒绝写入和人工恢复。|Rehearse blocked writes and manual recovery using synthetic data.',
+   '列出数据来源、用途与批准人，仅用模拟数据。|List sources, purposes and approvers. Use synthetic data only.',
+   '让上下游指定验收人并商定交接标准。|Name an owner and agree on handoff criteria.',
+   '建立频次、成本与质量基线。|Establish a baseline for volume, cost and quality.',
+   '用清单替代新增工具，核对问题是否重现。|Try a checklist and track recurrence.',
+   '讨论节省时间的分配与岗位变化，征集志愿者。|Discuss job changes and how to use saved time. Invite volunteers.',
+   '用两种例外情形测试字段校验与通知规则。|Test validation and notification rules on two exceptions.',
+   '由业务人员标注预期结果，单列难例。|Ask business staff to label expected results and edge cases.',
+   '离线比较人工与辅助流程，保留人工批准。|Compare assisted and manual work offline with human review.',
+   '限定一个可撤销步骤，请志愿者逐条复核。|Limit the pilot to one reversible step with volunteer review.'
+  ];
+  el(actions,'li','',tr('第 8–20 天 · |Days 8–20 · ')+tr(next[pick]));
+  el(actions,'li','',tr('第 21–30 天 · |Days 21–30 · ')+tr(underReview?'复核剩余阻力，决定补齐条件或停止，暂不推广。|Review remaining barriers. Resolve them or stop. Defer rollout.':'复盘上述指标和员工反馈，决定继续、修改或停止。|Review measures and staff feedback. Continue, revise or stop.'));
+  row(tr('案例为什么相关|Why this case'),tr(examples[p]));
+  const link=el(root,'a','read report-link',tr('查看相关案例 ↗|Read related case ↗'));link.href=task[3]+'.html?lang='+lang;link.target='_blank';link.rel='noopener';
+  const feet=el(root,'div','panel-foot report-actions');
+  const reportText=()=>tr('AI 转型诊断 · 讨论稿，不预测回报|AI readiness review · Discussion only, no ROI forecast')+'\nWilliam Lee\n\n'+report.innerText+'\n\n'+link.href;
   action(feet,'subtle','修改选择|Edit answers',()=>move(0));
-  action(feet,'primary','复制建议|Copy summary',async()=>{
+  action(feet,'subtle','复制报告|Copy report',async()=>{
    root.querySelector('.copy-result')?.remove();
-   const content=tr('评估方法演示，供讨论|Assessment demo for discussion')+'\n'+report.innerText;
+   const content=reportText();
    try{await navigator.clipboard.writeText(content);status.textContent=tr('已复制|Copied')}
    catch{const area=el(root,'textarea','copy-result');area.value=content;area.readOnly=true;area.focus();area.select();status.textContent=tr('请长按复制|Select and copy the text')}
   });
+  action(feet,'primary','导出报告|Export report',()=>{
+   const url=URL.createObjectURL(new Blob(['\uFEFF',reportText()],{type:'text/plain;charset=utf-8'}));
+   const a=document.createElement('a');a.href=url;a.download='AI-readiness-'+lang+'.txt';root.append(a);a.click();a.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),60000);
+   status.textContent=tr('已生成 TXT 文件。如浏览器不支持下载，可复制报告。|TXT generated. Use Copy report if downloads are unavailable.');
+  });
   const status=el(root,'p','copy-status');status.setAttribute('aria-live','polite');
+
  }
  const info=el(root,'details','why');el(info,'summary','',tr('查看判断规则|How the rules work'));el(info,'p','',tr(rules));
 }

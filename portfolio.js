@@ -230,7 +230,7 @@ function applyLanguage() {
   document.querySelector('.hero-portrait').alt='William Lee';
   document.querySelector('.flight-stage').setAttribute('aria-label',t('飞越云间','Above the clouds'));
   document.querySelector('.flight-person img').alt=t('William 在云间飞行','William above the clouds');
-  document.querySelectorAll('[data-route]').forEach(el=>el.href=el.dataset.route+'?lang='+language);
+  document.querySelectorAll('[data-route]').forEach(el=>{const u=new URL(el.dataset.route,location.href);u.searchParams.set('lang',language);el.href=u.href});
   drawAssessment(language);
   renderProjects();if(openedProject) fillProjectDialog(openedProject);
 }
@@ -305,3 +305,40 @@ air.addEventListener('toggle',()=>{
  if(!air.open){video.pause();return;}
  if(!video.src)video.src=air.querySelector('a').href;
 });
+
+// One accessible set of phase controls for each layout, with shared selection.
+(() => {
+ const timeline=document.querySelector('.stages');
+ const stages=[...timeline.children];
+ const wide=matchMedia('(min-width:961px)');
+ let current=0;
+ const buttons=document.createElement('div');
+ buttons.className='stage-controls';
+ const panel=document.createElement('div');
+ panel.id='stage-panel';panel.setAttribute('aria-live','polite');
+ function select(i){
+   current=i;
+   [...buttons.children].forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+   panel.replaceChildren(stages[i].querySelector('.phase').cloneNode(true));
+ }
+ stages.forEach((s,i)=>{
+   const b=document.createElement('button');b.className='stage-button';b.type='button';
+   b.setAttribute('aria-controls',panel.id);
+   b.replaceChildren(...[...s.querySelector('summary').children].map(n=>n.cloneNode(true)));
+   b.onclick=()=>select(i);
+   buttons.append(b);
+   s.addEventListener('toggle',()=>{
+    if(wide.matches||!s.open)return;
+    current=i;
+    stages.forEach(other=>{if(other!==s)other.open=false});
+    if(s.getBoundingClientRect().top<66)s.scrollIntoView({block:'start',behavior:'instant'});
+   });
+ });
+ timeline.prepend(buttons,panel);
+ function adapt(){
+   stages.forEach((s,i)=>{s.hidden=wide.matches;s.open=i===current});
+   buttons.hidden=panel.hidden=!wide.matches;
+   if(wide.matches)select(current);
+ }
+ wide.addEventListener('change',adapt);adapt();
+})();
